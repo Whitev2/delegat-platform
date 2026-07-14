@@ -1,0 +1,29 @@
+version: '3.8'
+
+services:
+
+  api:
+    build:
+      context: ./
+      dockerfile: api.dockerfile
+    ports:
+      - "8080:80"
+    env_file: .env
+    depends_on:
+      - cache
+
+  # Redis — caching + real-time fan-out. Host name "cache" matches RedisUrl in .env.
+  cache:
+    image: redis:7-alpine
+    ports:
+      - "6379:6379"
+
+  # Centrifugo — real-time WebSocket server. Uses the official image;
+  # channel/namespace configuration lives in centrifugo_app/config.json.
+  socket:
+    image: centrifugo/centrifugo:v4
+    command: centrifugo -c config.json
+    volumes:
+      - ./centrifugo_app/config.json:/centrifugo/config.json:ro
+    ports:
+      - "8000:80"

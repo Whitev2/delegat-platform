@@ -1,0 +1,24 @@
+# Build context excludes for the API image
+.git
+.gitignore
+.dockerignore
+.env
+.env.*
+.idea
+.vscode
+venv
+.venv
+__pycache__
+*.pyc
+
+# Not needed inside the runtime image
+app/tests
+deployment
+migrations
+centrifugo_app
+alembic.ini
+docker-compose.yml
+socket.dockerfile
+Makefile
+README.md
+LICENSE

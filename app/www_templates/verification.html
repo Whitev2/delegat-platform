@@ -1,0 +1,31 @@
+{% extends 'base.html' %} {% block content %}
+
+<p>{{first_name}} добро пожаловать в Delegat!,</p>
+<p>
+  Ваш аккаунт успешно создан, остался последний шаг - подтвердить свой адрес электронной почты.
+</p>
+<table
+  role="presentation"
+  border="0"
+  cellpadding="0"
+  cellspacing="0"
+  class="btn btn-primary"
+>
+  <tbody>
+    <tr>
+      <td align="middle">
+        <table role="presentation" border="0" cellpadding="0" cellspacing="0">
+          <tbody>
+            <tr>
+              <td>
+                <a href='{{ url }}' target="_blank">Подтвердить Email</a>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </td>
+    </tr>
+  </tbody>
+</table>
+
+{% endblock %}

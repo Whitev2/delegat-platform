@@ -1,0 +1,37 @@
+{
+  "token_hmac_secret_key": "${CENTRIFUGO_TOKEN_HMAC_SECRET_KEY}",
+  "admin_password": "${CENTRIFUGO_ADMIN_PASSWORD}",
+  "admin_secret": "${CENTRIFUGO_ADMIN_SECRET}",
+  "api_key": "${CENTRIFUGO_API_KEY}",
+  "port": 80,
+  "allowed_origins": ["*"],
+  "debug": true,
+  "health": true,
+  "admin": true,
+  "user_subscribe_to_personal": true,
+  "user_personal_single_connection": true,
+  "user_personal_channel_namespace": "personal",
+
+  "proxy_refresh_endpoint": "https://your-domain.example/centrifugo/refresh",
+  "proxy_http_headers": [
+    "Cookie",
+    "Authorization"
+  ],
+  "namespaces": [
+    {
+      "name": "public",
+      "anonymous": true,
+      "allow_publish_for_client": false,
+      "allow_subscribe_for_client": true,
+      "force_push_join_leave": true,
+      "watch": true,
+      "presence": true,
+      "join_leave": true,
+      "recover": true
+    },
+    {
+      "name": "personal",
+      "presence": true
+    }
+  ]
+}
