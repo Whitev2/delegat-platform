@@ -34,9 +34,9 @@ class NotifyCrud:
         await fm.send_message(message)
 
     @staticmethod
-    async def get_email_template(template_name: str):
+    async def get_email_template(template_name: str) -> Template:
         if template_name not in ('verification', 'reset_password'):
-            raise
+            raise ValueError(f"Unknown email template: {template_name!r}")
         return env.get_template(f'{template_name}.html')
 
     @staticmethod
@@ -135,7 +135,6 @@ class NotifyCrud:
         url = f"{config.FRONTEND_URL}/{config.FRONTEND_RESET_PASSWORD_URL}?reset_token={code}&site_role={site_role}"
 
         html = await self.format_html(template, subject, url=url, first_name=firs_name)
-        print(4)
         await self.send_email(html_template=html, subject=subject, recipients=[email])
 
 

@@ -1,3 +1,4 @@
+import logging
 from datetime import datetime
 
 from fastapi import APIRouter
@@ -7,6 +8,8 @@ from fastapi import Request
 from app.auth.current_user import user_data
 from app.auth.oauth2 import JwtHandler
 from app.auth.schemas import ValidateUserSchema
+
+logger = logging.getLogger(__name__)
 
 router = APIRouter(tags=["Centrifugo Services Api"])
 
@@ -45,7 +48,8 @@ async def cent_on_connect(request: Request):
     РУКАМИ НЕ ТРОГАТЬ (убьет)
     """
 
-    print(request)
+    logger.debug("Centrifugo connect request received: %s", request)
+
 
 @router.get("/centrifugo/ws/sub-token")
 async def get_cent_sub_token(channel_id: str, user: ValidateUserSchema = Depends(user_data)):

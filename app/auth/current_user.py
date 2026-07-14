@@ -33,3 +33,33 @@ async def user_data(token: str = Depends(JWTBearer())) -> ValidateUserSchema:
     site_role: str = payload.get("site_role")
 
     return ValidateUserSchema(user_id=user_id, site_role=site_role)
+
+
+# User ids are prefixed with a single character encoding the role:
+#   "c" -> customer, "p" -> provider.
+ROLE_PREFIX = {"customer": "c", "provider": "p"}
+
+
+def require_role(role: str):
+    """Build a dependency that only allows users with the given role.
+
+    Replaces inline checks such as ``if user.user_id[0] == 'p'`` scattered
+    across routers with a single reusable ``Depends``.
+    """
+
+    expected_prefix = ROLE_PREFIX[role]
+
+    async def _require_role(user: ValidateUserSchema = Depends(user_data)) -> ValidateUserSchema:
+        if not user.user_id or user.user_id[0] != expected_prefix:
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail=f"This action requires a {role} account",
+            )
+        return user
+
+    return _require_role
+
+
+# Ready-made dependencies for the two roles.
+require_customer = require_role("customer")
+require_provider = require_role("provider")

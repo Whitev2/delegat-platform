@@ -1,10 +1,13 @@
 import io
+import logging
 import threading
 from io import BytesIO
 from typing import List
 
 from fastapi import UploadFile
 from PIL import Image
+
+logger = logging.getLogger(__name__)
 
 
 class ImageManager:
@@ -69,7 +72,7 @@ class ImageManager:
 
         buffer.name = filename
 
-        print(ext)
+        logger.debug("Saving image with extension %s", ext)
 
         try:
             image.save(buffer, ext, quality=quality, optimize=True)

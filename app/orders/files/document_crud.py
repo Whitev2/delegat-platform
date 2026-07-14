@@ -7,7 +7,7 @@ from sqlalchemy import select, update, delete
 from app.centrifugo.crud import centrifugo
 from app.database.postgres import Postgres
 from app.orders.exceptions import OrderNotFound
-from app.orders.files.exceptions import FileNotFound, FileUploadError
+from app.orders.files.exceptions import AccessDenied, FileNotFound, FileUploadError
 from app.orders.files.models import OrderDocument, FileType, Images, FileRole, InvoiceType, Invoice
 from app.orders.files.schemas import InvoiceSchema
 from app.orders.models import Order
@@ -78,7 +78,7 @@ class OrderDocumentCrud:
         async with Postgres().get_session() as session:
             order: Order = await session.get(Order, order_id)
             if user_id not in (order.user_id, order.provider_id):
-                raise
+                raise AccessDenied(detail="You do not have access to this order")
 
             document: OrderDocument = await session.get(OrderDocument, order_id)
             document.invoices.append(invoice)
@@ -98,7 +98,7 @@ class OrderDocumentCrud:
         async with Postgres().get_session() as session:
             order: Order = await session.get(Order, order_id)
             if user_id not in (order.user_id, order.provider_id):
-                raise
+                raise AccessDenied(detail="You do not have access to this order")
 
             query = update(Invoice).where(Invoice.id == invoice_id).values(check_path=path, is_payed=True)
             await session.execute(query)
@@ -113,7 +113,7 @@ class OrderDocumentCrud:
         async with Postgres().get_session() as session:
             order: Order = await session.get(Order, order_id)
             if user_id != order.provider_id:
-                raise
+                raise AccessDenied(detail="Only the provider can delete this invoice")
 
             query = delete(Invoice).where(Invoice.id == invoice_id)
             await session.execute(query)
@@ -127,7 +127,7 @@ class OrderDocumentCrud:
             document: OrderDocument = await session.get(OrderDocument, order_id)
             order: Order = await session.get(Order, order_id)
             if user_id not in (order.user_id, order.provider_id):
-                raise
+                raise AccessDenied(detail="You do not have access to this order")
 
             if document is None:
                 raise OrderNotFound(detail=f"Order <{order_id}> not found")
@@ -149,7 +149,7 @@ class OrderDocumentCrud:
         async with Postgres().get_session() as session:
             order: Order = await session.get(Order, order_id)
             if user_id not in (order.user_id, order.provider_id):
-                raise
+                raise AccessDenied(detail="You do not have access to this order")
 
             document: OrderDocument = await session.get(OrderDocument, order_id)
             if document is None:
@@ -195,7 +195,7 @@ class OrderDocumentCrud:
                                                      FileType.FACTORY_CONTRACT.value, FileType.FACTORY_INVOICE.value):
 
                 if user_id not in (order.user_id, order.provider_id):
-                    raise
+                    raise AccessDenied(detail="You do not have access to this order")
 
                 path = document.__getattribute__(file_type.value + "_" + site_role.value)
             else:

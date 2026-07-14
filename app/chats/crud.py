@@ -51,7 +51,7 @@ class ChatCrudClass:
                 elif user_id[0] == 'p':
                     user = await session.get(Provider, user_id)
                 else:
-                    raise
+                    raise AccessDenied(detail=f"Unknown user role for id <{user_id}>")
 
                 if user is None:
                     pass
@@ -77,7 +77,7 @@ class ChatCrudClass:
             elif user_id[0] == 'p':
                 user: Provider = await session.get(Provider, user_id)
             else:
-                raise
+                raise AccessDenied(detail=f"Unknown user role for id <{user_id}>")
 
             if user is None:
                 return False
@@ -233,9 +233,8 @@ class ChatCrudClass:
             if order is None:
                 raise OrderNotFound(detail=f'Order <{order_id}> not found')
             if user_id not in (order.user_id, order.provider_id):
-                chat_members = [offer.owner_id for offer in order.offers]
                 if user_id not in [offer.owner_id for offer in order.offers]:
-                    raise
+                    raise AccessDenied(detail="You do not have access to this chat history")
 
             chat = order.chats.get(offer_id, None) if len(order.chats) > 0 else None
             if chat is None:

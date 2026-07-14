@@ -1,5 +1,9 @@
-import aiohttp
 import json
+import logging
+
+import aiohttp
+
+logger = logging.getLogger(__name__)
 
 
 def to_bytes(s):
@@ -58,7 +62,7 @@ class AsyncCent:
         headers = {"Content-type": "application/json"}
         if self.api_key:
             headers["Authorization"] = "apikey " + self.api_key
-        print(data)
+        logger.debug("Sending Centrifugo request payload: %s", data)
         async with aiohttp.request("POST", url, headers=headers, data=data) as resp:
             resp.raise_for_status()
             return await resp.text()

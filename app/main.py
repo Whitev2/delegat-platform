@@ -2,9 +2,10 @@
 from fastapi import FastAPI
 from starlette.middleware.cors import CORSMiddleware
 
+from app.config import config
 from app.health import health
 from app.sockets.server import sio_app
-from app.utils.event_handlers import start_app_handler, stop_app_handler
+from app.utils.event_handlers import lifespan
 from app.auth import router as auth_router
 from app.users import router as user_router
 from app.orders import router as order_router
@@ -21,14 +22,16 @@ from app.centrifugo import router as centrifugo_router
 
 
 def get_app() -> FastAPI:
-    fast_app = FastAPI(title="Delegat", version="0.0.1", debug=True)
-
-    fast_app.add_event_handler("startup", start_app_handler(fast_app))
-    fast_app.add_event_handler("shutdown", stop_app_handler(fast_app))
+    fast_app = FastAPI(
+        title="Delegat",
+        version="0.0.1",
+        debug=config.DEBUG_MODE,
+        lifespan=lifespan,
+    )
 
     fast_app.add_middleware(
         CORSMiddleware,
-        allow_origins=["*"],
+        allow_origins=config.CORS_ALLOW_ORIGINS,
         allow_credentials=True,
         allow_methods=["*"],
         allow_headers=["*"],

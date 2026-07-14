@@ -23,3 +23,8 @@ class FileUploadError(BaseExc):
     def __init__(self, detail: Any | None = None):
         super().__init__(detail=detail)
 
+
+class AccessDenied(BaseExc):
+    def __init__(self, detail: Any | None = None):
+        super().__init__(detail=detail)
+

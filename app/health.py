@@ -1,6 +1,4 @@
-from typing import List
-
-from fastapi import APIRouter, HTTPException, status
+from fastapi import APIRouter
 
 health = APIRouter(
     tags=["health"]
@@ -8,5 +6,10 @@ health = APIRouter(
 
 
 @health.get('/')
-async def ping():
+async def ping() -> dict:
     return {'ping': 'pong'}
+
+
+@health.get('/health')
+async def healthcheck() -> dict:
+    return {'status': 'ok'}

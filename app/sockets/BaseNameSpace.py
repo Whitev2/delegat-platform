@@ -1,4 +1,8 @@
+import logging
+
 import socketio
+
+logger = logging.getLogger(__name__)
 
 
 class BaseNamespace(socketio.AsyncNamespace):
@@ -6,18 +10,18 @@ class BaseNamespace(socketio.AsyncNamespace):
     async def check(self, sid, msg):
         """check data"""
         if not isinstance(msg, dict):
-            print(f'sid {sid} params msg is not dict')
+            logger.warning('sid %s params msg is not dict', sid)
             return await self.disconnect(sid=sid)
 
         room = msg.get('chat_id')
         if not room:
-            print(f'sid {sid} the param room is None')
+            logger.warning('sid %s the param room is None', sid)
             return await self.disconnect(sid=sid)
 
         return f'{room}'
 
     async def on_connect(self, sid, environ, auth):
-        print("connected!!")
+        logger.info("Socket connected: %s", sid)
 
     async def on_join_base_room(self, sid):
         self.enter_room(sid=sid, room="base")
@@ -38,4 +42,4 @@ class BaseNamespace(socketio.AsyncNamespace):
         for room in rooms:
             self.leave_room(sid=sid, room=room)
 
-        print("disconnected!!!!!")
+        logger.info("Socket disconnected: %s", sid)

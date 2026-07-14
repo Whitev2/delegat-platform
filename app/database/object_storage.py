@@ -1,3 +1,4 @@
+import logging
 import threading
 from io import BytesIO
 from typing import BinaryIO
@@ -5,6 +6,8 @@ from typing import BinaryIO
 import boto3
 from botocore.exceptions import ClientError, NoCredentialsError
 from app.config import config
+
+logger = logging.getLogger(__name__)
 
 
 class S3:
@@ -55,9 +58,9 @@ class S3:
         try:
             client.upload_fileobj(file, self.bucket_name, path)
         except NoCredentialsError:
-            print("AWS Credentials not available!")
+            logger.error("AWS Credentials not available!")
         except Exception as e:
-            print(str(e))
+            logger.error("Failed to upload file to S3: %s", e)
             raise e
 
     async def download_single_file(self, path: str) -> BytesIO | None:
@@ -68,7 +71,7 @@ class S3:
                 await s3.download_fileobj(self.bucket_name, path, buffer)
                 buffer.name = file_name
             except ClientError as e:
-                print(e)
+                logger.error("Failed to download file from S3: %s", e)
                 return None
             return buffer
 

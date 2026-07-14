@@ -1,5 +1,6 @@
+import logging
 from datetime import datetime
-from typing import List
+from typing import List, Optional
 
 from sqlalchemy import exc, update, select
 
@@ -26,6 +27,8 @@ from app.reviews.schemas import ReviewUserSchema, GradeResponseSchema
 from app.users.exceptions import UserNotFoundError
 from app.users.models import Provider, Customer
 from app.utils.path_manager import path_manager
+
+logger = logging.getLogger(__name__)
 
 
 class OfferCrudClass:
@@ -143,145 +146,109 @@ class OfferCrudClass:
             except exc.IntegrityError:
                 await session.rollback()
 
-    async def create_templates(self, customer: Customer, provider: Provider, order: Order, offer: Offer):
+    @staticmethod
+    def _build_requisites(firm: Firm, user, bank: Optional[Bank]) -> Requisites:
+        """Map a firm + its owning user + bank into a ``Requisites`` schema."""
+        return Requisites(
+            org_type=firm.org_type,
+            org_type_full=firm.org_type,
+            org_name=firm.short_name,
+            org_name_full=firm.long_name,
+            ogrn=firm.ogrn,
+            kpp=firm.kpp,
+            org_jur_address=firm.address_jur,
+            user_fullname=user.full_name,
+            user_number=user.phone_number,
+            user_email=user.email,
+            firm_number=firm.phone_number,
+            firm_email=firm.email,
+            bank_name=bank.name if bank else None,
+            bank_bic=bank.bic if bank else None,
+            ras_schet=bank.ras_schet if bank else None,
+            kor_schet=bank.kor_schet if bank else None,
+        )
 
+    @staticmethod
+    async def _render_contract_documents(
+        customer_data: Requisites, provider_data: Requisites, order: Order, contract_date: datetime
+    ) -> dict:
+        """Render every contract template as an in-memory file object.
+
+        Returns a mapping ``{document_key: BytesIO}`` so the caller can pair
+        each rendered document with its storage path.
+        """
+        common = dict(
+            customer_data=customer_data,
+            provider_data=provider_data,
+            order_id=order.rand_id,
+            contract_date=contract_date,
+        )
+        return {
+            "logist": await FileTemplate.create_logist_client(**common),
+            "logist_dop": await FileTemplate.create_logist_client_dop(**common),
+            "logist_act": await FileTemplate.create_logist_client_act(**common),
+            "broker": await FileTemplate.create_broker_client(**common),
+            "broker_dop": await FileTemplate.create_broker_client_dop(**common),
+            "broker_act": await FileTemplate.create_broker_client_act(**common),
+        }
+
+    @staticmethod
+    async def _build_document_paths(order: Order) -> dict:
+        """Compute the storage path for each rendered document."""
+        server_path = await path_manager.get_order_templates_path(order_id=order.id)
+        return {
+            "logist": server_path + f"logist_client_{order.id}.docx",
+            "logist_dop": server_path + f"logist_client_dop_{order.id}.docx",
+            "logist_act": server_path + f"logist_client_act_{order.id}.docx",
+            "broker": server_path + f"broker_client_{order.id}.docx",
+            "broker_dop": server_path + f"broker_client_dop_{order.id}.docx",
+            "broker_act": server_path + f"broker_client_act_{order.id}.docx",
+        }
+
+    @staticmethod
+    def _order_document_update(order: Order, paths: dict):
+        """Build the ``OrderDocument`` update statement for the template paths."""
+        return update(OrderDocument).where(OrderDocument.order_id == order.id).values(
+            logistics_contract_template=paths["logist"],
+            logistics_completion_certificate_template=paths["logist_act"],
+            logistics_transportation_request_template=paths["logist_dop"],
+            customs_customs_clearance_template=paths["broker"],
+            customs_additional_agreement_template=paths["broker_dop"],
+            customs_completion_certificate_template=paths["broker_act"],
+        )
+
+    async def create_templates(
+        self, customer: Customer, provider: Provider, order: Order, offer: Offer
+    ) -> None:
         async with Postgres().get_session() as session:
-            print(order.__dict__)
-            print(offer.firm_id)
             customer_firm: Firm = await session.get(Firm, order.firm_id)
             provider_firm: Firm = await session.get(Firm, offer.firm_id)
 
-            print(customer_firm.__dict__)
-            print(provider_firm.__dict__)
+            customer_bank: Optional[Bank] = customer_firm.banks.get("RUB", None)
+            provider_bank: Optional[Bank] = provider_firm.banks.get("RUB", None)
 
-            customer_bank: Bank = customer_firm.banks.get("RUB", None)
-            provider_bank: Bank = provider_firm.banks.get("RUB", None)
+            customer_data = self._build_requisites(customer_firm, customer, customer_bank)
+            provider_data = self._build_requisites(provider_firm, provider, provider_bank)
 
-            customer_data = Requisites(
-                org_type=customer_firm.org_type,
-                org_type_full=customer_firm.org_type,
-                org_name=customer_firm.short_name,
-                org_name_full=customer_firm.long_name,
-                ogrn=customer_firm.ogrn,
-                kpp=customer_firm.kpp,
-                org_jur_address=customer_firm.address_jur,
-                user_fullname=customer.full_name,
-                user_number=customer.phone_number,
-                user_email=customer.email,
-                firm_number=customer_firm.phone_number,
-                firm_email=customer_firm.email,
-                bank_name=customer_bank.name if customer_bank else None,
-                bank_bic=customer_bank.bic if customer_bank else None,
-                ras_schet=customer_bank.ras_schet if customer_bank else None,
-                kor_schet=customer_bank.kor_schet if customer_bank else None
-
-            )
-
-            provider_data = Requisites(
-                org_type=provider_firm.org_type,
-                org_type_full=provider_firm.org_type,
-                org_name=provider_firm.short_name,
-                org_name_full=provider_firm.long_name,
-                ogrn=provider_firm.ogrn,
-                kpp=provider_firm.kpp,
-                org_jur_address=provider_firm.address_jur,
-                user_fullname=provider.full_name,
-                user_number=provider.phone_number,
-                user_email=provider.email,
-                firm_number=provider_firm.phone_number,
-                firm_email=provider_firm.email,
-                bank_name=provider_bank.name if provider_bank else None,
-                bank_bic=provider_bank.bic if provider_bank else None,
-                ras_schet=provider_bank.ras_schet if provider_bank else None,
-                kor_schet=provider_bank.kor_schet if provider_bank else None
-
-            )
-
-            logistic_contract_date = datetime.now()
-
-            file_client_logist_obj = await FileTemplate.create_logist_client(
+            documents = await self._render_contract_documents(
                 customer_data=customer_data,
                 provider_data=provider_data,
-                order_id=order.rand_id,
-                contract_date=logistic_contract_date
+                order=order,
+                contract_date=datetime.now(),
+            )
+            paths = await self._build_document_paths(order)
+
+            # Keep files and paths aligned by iterating the shared key order.
+            keys = list(documents.keys())
+            await s3.upload(
+                files=[documents[key] for key in keys],
+                paths=[paths[key] for key in keys],
             )
 
-            file_client_logist_dop_obj = await FileTemplate.create_logist_client_dop(
-                customer_data=customer_data,
-                provider_data=provider_data,
-                order_id=order.rand_id,
-                contract_date=logistic_contract_date
-            )
-            file_client_logist_act_obj = await FileTemplate.create_logist_client_act(
-                customer_data=customer_data,
-                provider_data=provider_data,
-                order_id=order.rand_id,
-                contract_date=logistic_contract_date
-            )
-
-            file_client_broker_obj = await FileTemplate.create_broker_client(
-                customer_data=customer_data,
-                provider_data=provider_data,
-                order_id=order.rand_id,
-                contract_date=logistic_contract_date
-            )
-
-            file_client_broker_dop_obj = await FileTemplate.create_broker_client_dop(
-                customer_data=customer_data,
-                provider_data=provider_data,
-                order_id=order.rand_id,
-                contract_date=logistic_contract_date
-            )
-            file_client_broker_act_obj = await FileTemplate.create_broker_client_act(
-                customer_data=customer_data,
-                provider_data=provider_data,
-                order_id=order.rand_id,
-                contract_date=logistic_contract_date
-            )
-
-            server_path = await path_manager.get_order_templates_path(order_id=order.id)
-
-            file_client_logist_path = server_path + f"logist_client_{order.id}.docx"
-            file_client_logist_dop_path = server_path + f"logist_client_dop_{order.id}.docx"
-            file_client_logist_act_path = server_path + f"logist_client_act_{order.id}.docx"
-
-            file_client_broker_path = server_path + f"broker_client_{order.id}.docx"
-            file_client_broker_dop_path = server_path + f"broker_client_dop_{order.id}.docx"
-            file_client_broker_act_path = server_path + f"broker_client_act_{order.id}.docx"
-
-            query = update(OrderDocument).where(OrderDocument.order_id == order.id).values(
-                logistics_contract_template=file_client_logist_path,
-                logistics_completion_certificate_template=file_client_logist_act_path,
-                logistics_transportation_request_template=file_client_logist_dop_path,
-
-                customs_customs_clearance_template=file_client_broker_path,
-                customs_additional_agreement_template=file_client_broker_dop_path,
-                customs_completion_certificate_template=file_client_broker_act_path
-
-            )
-
-            await s3.upload(files=[
-                file_client_logist_obj,
-                file_client_logist_dop_obj,
-                file_client_logist_act_obj,
-
-                file_client_broker_obj,
-                file_client_broker_dop_obj,
-                file_client_broker_act_obj
-            ], paths=[
-                file_client_logist_path,
-                file_client_logist_dop_path,
-                file_client_logist_act_path,
-
-                file_client_broker_path,
-                file_client_broker_dop_path,
-                file_client_broker_act_path
-            ])
-
-            await session.execute(query)
+            await session.execute(self._order_document_update(order, paths))
             await session.commit()
 
-    async def select_provider(self, user_id: str, order_id: int, offer_id: int):
+    async def select_provider(self, user_id: str, order_id: int, offer_id: int) -> str:
 
         async with Postgres().get_session() as session:
 
@@ -335,7 +302,7 @@ class OfferCrudClass:
 
     @staticmethod
     async def get_provider_orders(user_id, status: OfferStatus = None, firm_id: str = None, first_new: bool = True,
-                                  page: int = 0, page_size: int = 10):
+                                  page: int = 0, page_size: int = 10) -> List[ProviderOrderResponseSchema]:
 
         """Отклики исполнителя"""
 
@@ -397,7 +364,7 @@ class OfferCrudClass:
                 await session.rollback()
 
     @staticmethod
-    async def get_offer_from_user(order_id: int, user_id: str):
+    async def get_offer_from_user(order_id: int, user_id: str) -> OfferResponseSchema:
 
         async with Postgres().get_session() as session:
             order: Order = await session.get(Order, order_id)
@@ -414,7 +381,6 @@ class OfferCrudClass:
             result = await session.execute(query)
             offer = result.scalar()
             if offer:
-                print(offer.__dict__)
                 return OfferResponseSchema(**offer.__dict__, owner_name=user.full_name,
                                            owner_avatar_path=user.avatar_path.format(
                                                size=160) if user.avatar_path else None)

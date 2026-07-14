@@ -1,6 +1,10 @@
+import logging
+from typing import Optional
+
+logger = logging.getLogger(__name__)
 
 
-async def site_role_from_uid(user_id: str):
+async def site_role_from_uid(user_id: str) -> Optional[str]:
     try:
         if user_id[0] == "c":
             return "customer"
@@ -9,6 +13,6 @@ async def site_role_from_uid(user_id: str):
         else:
             return None
     except Exception as e:
-        print(e)
-        pass
+        logger.warning("Could not derive site role from user id %r: %s", user_id, e)
+        return None
 

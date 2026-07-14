@@ -1,6 +1,11 @@
-from pydantic import BaseSettings
+import os
+from typing import List, Union
 
-DEBUG_MODE = True
+from pydantic import BaseSettings, validator
+
+# Read debug flag from the environment (default: disabled). Any of the common
+# truthy strings enable it, everything else (including unset) keeps it off.
+DEBUG_MODE = os.getenv("DEBUG_MODE", "false").strip().lower() in {"1", "true", "yes", "on"}
 
 
 class Config(BaseSettings):
@@ -9,6 +14,27 @@ class Config(BaseSettings):
     PostgresUrl: str
 
     api_max_workers: int = 4
+
+    # --- Runtime ---
+    DEBUG_MODE: bool = DEBUG_MODE
+
+    # --- CORS ---
+    # Comma-separated list of allowed origins. Defaults to a safe localhost
+    # list instead of the "*" wildcard.
+    CORS_ALLOW_ORIGINS: List[str] = [
+        "http://localhost",
+        "http://localhost:3000",
+        "http://localhost:8080",
+        "http://127.0.0.1",
+        "http://127.0.0.1:3000",
+        "http://127.0.0.1:8080",
+    ]
+
+    @validator("CORS_ALLOW_ORIGINS", pre=True)
+    def _split_origins(cls, value: Union[str, List[str]]) -> List[str]:
+        if isinstance(value, str):
+            return [origin.strip() for origin in value.split(",") if origin.strip()]
+        return value
 
     # --- JWT / auth ---
     ACCESS_TOKEN_EXPIRE_MINUTES: int
@@ -56,6 +82,15 @@ class Config(BaseSettings):
     class Config:
         env_file = ".env"
         env_file_encoding = "utf-8"
+
+        @classmethod
+        def parse_env_var(cls, field_name: str, raw_val: str):
+            # pydantic v1 tries to JSON-decode env vars for complex types
+            # (like List[str]) before validators run. Keep the raw string for
+            # CORS_ALLOW_ORIGINS so the comma-separated form is supported.
+            if field_name == "CORS_ALLOW_ORIGINS":
+                return raw_val
+            return cls.json_loads(raw_val)
 
 
 config = Config()
