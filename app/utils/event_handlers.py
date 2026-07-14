@@ -9,13 +9,7 @@ from app.database.postgres import Postgres
 
 @asynccontextmanager
 async def lifespan(app: FastAPI) -> AsyncIterator[None]:
-    """Application lifespan.
-
-    Startup work is fully awaited *before* the app starts serving requests,
-    and shutdown work runs after the app stops. Using a lifespan context
-    manager (instead of ``add_event_handler``) guarantees that the Postgres
-    engine is initialised before the first request is handled.
-    """
+    # startup awaited before serving -> engine ready for first request
     logger.info("Running app start handler.")
     await Postgres.connect_to_storage()
     try:
@@ -27,12 +21,7 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
 
 
 def start_app_handler(app: FastAPI) -> Callable:
-    """Backwards-compatible startup handler.
-
-    Prefer :func:`lifespan`; this remains for any callers still using
-    ``add_event_handler`` and awaits startup work properly.
-    """
-
+    # legacy add_event_handler path; prefer lifespan
     async def startup() -> None:
         logger.info("Running app start handler.")
         await Postgres.connect_to_storage()

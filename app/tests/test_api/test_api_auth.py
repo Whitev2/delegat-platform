@@ -1,10 +1,4 @@
-"""API tests that run without any external services.
-
-These replace the copied boilerplate that imported a non-existent
-``fastapi_skeleton.core`` module and hit a non-existent
-``/api/model/predict`` endpoint. They exercise the real health router
-through a FastAPI TestClient.
-"""
+# health router через TestClient, без внешних сервисов
 
 
 def test_ping_endpoint(test_client) -> None:

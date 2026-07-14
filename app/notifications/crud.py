@@ -28,7 +28,6 @@ class NotifyCrud:
             subtype="html"
         )
 
-        # Send the email
         fm = FastMail(MailConnector)
 
         await fm.send_message(message)

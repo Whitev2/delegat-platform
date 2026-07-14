@@ -148,7 +148,6 @@ class OfferCrudClass:
 
     @staticmethod
     def _build_requisites(firm: Firm, user, bank: Optional[Bank]) -> Requisites:
-        """Map a firm + its owning user + bank into a ``Requisites`` schema."""
         return Requisites(
             org_type=firm.org_type,
             org_type_full=firm.org_type,
@@ -172,11 +171,7 @@ class OfferCrudClass:
     async def _render_contract_documents(
         customer_data: Requisites, provider_data: Requisites, order: Order, contract_date: datetime
     ) -> dict:
-        """Render every contract template as an in-memory file object.
-
-        Returns a mapping ``{document_key: BytesIO}`` so the caller can pair
-        each rendered document with its storage path.
-        """
+        # {document_key: BytesIO}
         common = dict(
             customer_data=customer_data,
             provider_data=provider_data,
@@ -194,7 +189,6 @@ class OfferCrudClass:
 
     @staticmethod
     async def _build_document_paths(order: Order) -> dict:
-        """Compute the storage path for each rendered document."""
         server_path = await path_manager.get_order_templates_path(order_id=order.id)
         return {
             "logist": server_path + f"logist_client_{order.id}.docx",
@@ -207,7 +201,6 @@ class OfferCrudClass:
 
     @staticmethod
     def _order_document_update(order: Order, paths: dict):
-        """Build the ``OrderDocument`` update statement for the template paths."""
         return update(OrderDocument).where(OrderDocument.order_id == order.id).values(
             logistics_contract_template=paths["logist"],
             logistics_completion_certificate_template=paths["logist_act"],
@@ -238,7 +231,6 @@ class OfferCrudClass:
             )
             paths = await self._build_document_paths(order)
 
-            # Keep files and paths aligned by iterating the shared key order.
             keys = list(documents.keys())
             await s3.upload(
                 files=[documents[key] for key in keys],

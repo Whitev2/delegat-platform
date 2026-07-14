@@ -32,9 +32,6 @@ class S3:
             await bucket.put_object(Body='', Key=path)
 
     async def upload(self, files: list[BinaryIO], paths: list[str]):
-        """
-        Uploading to S3 Bucket.
-        """
         if len(files) != len(paths):
             raise ValueError("Invalid Input: The number of files and paths do not match.")
 

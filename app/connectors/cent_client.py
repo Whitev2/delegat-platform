@@ -12,12 +12,6 @@ def to_bytes(s):
 
 class AsyncCent:
     def __init__(self, address, api_key="", json_encoder=None, **kwargs):
-        """
-        :param address: Centrifugo address
-        :param api_key: Centrifugo API key
-        :param json_encoder: custom JSON encoder
-        """
-
         self.address = address
         self.api_key = api_key
         self.json_encoder = json_encoder
@@ -56,9 +50,6 @@ class AsyncCent:
         self._messages = []
 
     async def _send(self, url, data):
-        """
-        Send a request to a remote web server using HTTP POST.
-        """
         headers = {"Content-type": "application/json"}
         if self.api_key:
             headers["Authorization"] = "apikey " + self.api_key

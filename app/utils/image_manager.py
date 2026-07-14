@@ -12,8 +12,6 @@ logger = logging.getLogger(__name__)
 
 class ImageManager:
     def __init__(self):
-        # execute the base constructor
-        # set a default value
         self.values = {}
 
     async def resize_many_photos(self, file: UploadFile, sizes: List[int], compress=False):

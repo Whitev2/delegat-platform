@@ -9,15 +9,7 @@ class DaData:
 
     @staticmethod
     async def get_org_info(inn, organization_data: dict) -> dict:
-
-        """
-        This method fetches data from Dadata based on the provided INN.
-
-        :param inn: INN number of the organization.
-        :param organization_data: Dictionary where the details of the organization are stored.
-        :return: Method returns updated organization data.
-        """
-
+        # dadata lookup по ИНН
         async with DadataAsync(config.DADATA_TOKEN, config.DADATA_SECRET) as dadata:
             records = await dadata.find_by_id(name="party", query=inn)
             record = records[0] if len(records) != 0 else None

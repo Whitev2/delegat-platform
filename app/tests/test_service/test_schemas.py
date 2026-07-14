@@ -1,8 +1,4 @@
-"""Pure unit tests for schemas and helpers.
-
-No external services are required; these only exercise pydantic models
-and pure helper functions.
-"""
+# schemas + helpers, чистые юниты
 import asyncio
 
 import pytest

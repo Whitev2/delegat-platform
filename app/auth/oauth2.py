@@ -14,12 +14,6 @@ from app.auth.schemas import RefreshTokenSchema, TokenSchema
 class JwtHandler:
     @classmethod
     def create_access_token(cls, uid: str, site_role: str,  exp_time: int = 0) -> str:
-        """
-        This function allows you to create a jwt token based on data
-        uid: user_id
-        data: data dictionary
-        """
-
         now = datetime.utcnow()
 
         payload = {
@@ -35,12 +29,6 @@ class JwtHandler:
 
     @classmethod
     def create_refresh_token(cls, uid: str, site_role: str, exp_time: int = 0) -> str:
-        """
-        This function allows you to create a jwt token based on data
-        uid: user_id
-        data: data dictionary
-        """
-
         now = datetime.utcnow()
 
         payload = {
@@ -56,10 +44,6 @@ class JwtHandler:
 
     @classmethod
     def decode_access_token(cls, token: str):
-        """
-        This function decrypts a jwt token
-        token: jwt
-        """
         try:
             encoded_jwt = jwt.decode(token, config.SECRET_ACCESS_KEY, config.JWT_ALGORITHM)
         except JWTError:
@@ -68,10 +52,6 @@ class JwtHandler:
 
     @classmethod
     def decode_refresh_token(cls, token: str):
-        """
-        This function decrypts a jwt token
-        token: jwt
-        """
         try:
             encoded_jwt = jwt.decode(token, config.SECRET_REFRESH_KEY, config.JWT_ALGORITHM)
         except JWTError as e:

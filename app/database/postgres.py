@@ -13,12 +13,7 @@ Base = declarative_base()
 
 
 class Postgres:
-    """Async Postgres connection holder.
-
-    ``engine`` and the session factory are created once at application
-    startup via :meth:`connect_to_storage` and shared across the process.
-    """
-
+    # engine + session factory created once at startup, shared per-process
     engine: Optional[AsyncEngine] = None
     _session_factory: Optional[sessionmaker] = None
 
@@ -45,12 +40,6 @@ class Postgres:
 
     @asynccontextmanager
     async def get_session(self) -> AsyncIterator[AsyncSession]:
-        """Yield an :class:`AsyncSession` that is always closed safely.
-
-        Using ``async with session_factory()`` guarantees the session is
-        released even when the caller raises, so the connection is never
-        leaked back to the pool in a dirty state.
-        """
         session_factory = self.async_session_generator()
         session: AsyncSession = session_factory()
         try:
